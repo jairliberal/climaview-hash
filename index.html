@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Sem essa tag, o celular renderiza a página com largura de desktop e encolhe tudo -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClimaView Hash</title>
+    <meta name="description" content="Previsão do tempo de qualquer cidade do mundo, com dados atuais, próximas 24 horas, 7 dias e alertas." />
+    <!-- Ícone embutido (data URI): evita um arquivo novo e o erro 404 de /favicon.ico no console -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%85%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="app-header">
+        <h1>ClimaView Hash</h1>
+        <!-- O texto é preenchido pelo script.js, pois depende do tema atual -->
+        <button id="theme-toggle" class="theme-toggle" type="button">Modo escuro</button>
+      </header>
+
+      <!-- Busca por botão, sem autocomplete (decisão do PRD, seção 4.1) -->
+      <form id="search-form" class="search-form">
+        <input
+          id="city-input"
+          type="text"
+          placeholder="Digite o nome da cidade"
+          aria-label="Nome da cidade"
+          autocomplete="off"
+        />
+        <button id="search-button" type="submit">Buscar</button>
+      </form>
+
+      <!-- Atalho para as cidades favoritas; só aparece quando há pelo menos uma -->
+      <section id="favorites" class="favorites" aria-labelledby="favorites-title" hidden>
+        <h2 id="favorites-title">Cidades favoritas</h2>
+        <ul id="favorites-list" class="favorites-list"></ul>
+        <!-- Avisa quando os favoritos não puderam ser gravados no navegador -->
+        <p id="favorites-notice" class="notice" role="status" hidden></p>
+      </section>
+
+      <!-- aria-live avisa leitores de tela quando o status muda, sem recarregar a página -->
+      <p id="status" class="status" aria-live="polite"></p>
+
+      <!-- Lista de cidades (vários resultados) ou sugestões (nenhum resultado) -->
+      <div id="results" class="results"></div>
+
+      <!-- Nome da cidade exibida + botão de favoritar. Começa escondido até a primeira cidade ser escolhida.
+           O aria-label é fixo e o estado vai em aria-pressed, para leitores de tela anunciarem "pressionado". -->
+      <div id="city-header" class="city-header" hidden>
+        <p id="selected-city" class="selected-city"></p>
+        <button
+          id="favorite-toggle"
+          class="favorite-toggle"
+          type="button"
+          aria-label="Favoritar esta cidade"
+          aria-pressed="false"
+        >
+          ☆ Favoritar
+        </button>
+      </div>
+
+      <!-- Começa escondida (hidden) e só aparece quando a previsão é carregada com sucesso -->
+      <section id="forecast" class="forecast" aria-label="Previsão atual" hidden>
+        <!-- Só aparece quando a previsão exibida vem da última consulta salva, e não da API -->
+        <p id="stale-notice" class="notice" role="status" hidden></p>
+
+        <div class="current-main">
+          <p id="current-temp" class="current-temp"></p>
+          <p id="current-condition" class="current-condition"></p>
+          <p id="current-range" class="muted"></p>
+          <p id="last-update" class="muted"></p>
+        </div>
+
+        <!-- Alertas só valem com a página aberta (PRD): são avaliados a cada previsão exibida.
+             O role="status" faz leitores de tela anunciarem quando os avisos mudam. -->
+        <section class="alerts" aria-labelledby="alerts-title">
+          <h2 id="alerts-title">Alertas</h2>
+          <ul id="alerts-list" class="alerts-list" role="status"></ul>
+          <p id="alerts-empty" class="muted"></p>
+
+          <details class="alerts-settings">
+            <summary>Configurar alertas</summary>
+            <form id="alerts-form" class="alerts-form" novalidate>
+              <label for="alert-rain">Avisar se a chance de chuva passar de (%)</label>
+              <input id="alert-rain" type="number" inputmode="numeric" min="0" max="100" step="1" />
+              <label for="alert-min-temp">Avisar se a temperatura ficar abaixo de (°C)</label>
+              <input id="alert-min-temp" type="number" inputmode="decimal" min="-90" max="60" step="any" />
+              <label for="alert-max-temp">Avisar se a temperatura ficar acima de (°C)</label>
+              <input id="alert-max-temp" type="number" inputmode="decimal" min="-90" max="60" step="any" />
+              <p class="muted">Deixe um campo vazio para desligar aquele alerta.</p>
+              <button type="submit">Salvar alertas</button>
+              <p id="alerts-form-notice" class="notice" role="status" hidden></p>
+            </form>
+          </details>
+        </section>
+
+        <dl class="metrics">
+          <div class="metric">
+            <dt>Sensação térmica</dt>
+            <dd id="metric-feels-like"></dd>
+          </div>
+          <div class="metric">
+            <dt>Umidade</dt>
+            <dd id="metric-humidity"></dd>
+          </div>
+          <div class="metric">
+            <dt>Vento</dt>
+            <dd id="metric-wind"></dd>
+          </div>
+          <div class="metric">
+            <dt>Índice UV</dt>
+            <dd id="metric-uv"></dd>
+          </div>
+          <div class="metric">
+            <dt>Chance de chuva</dt>
+            <dd id="metric-rain"></dd>
+          </div>
+          <div class="metric">
+            <dt>Pressão</dt>
+            <dd id="metric-pressure"></dd>
+          </div>
+          <div class="metric">
+            <dt>Nascer do sol</dt>
+            <dd id="metric-sunrise"></dd>
+          </div>
+          <div class="metric">
+            <dt>Pôr do sol</dt>
+            <dd id="metric-sunset"></dd>
+          </div>
+        </dl>
+
+        <!-- tabindex="0" permite rolar a lista com as setas do teclado, já que ela tem rolagem própria -->
+        <section class="forecast-block" aria-labelledby="hourly-title">
+          <h2 id="hourly-title">Próximas 24 horas</h2>
+          <ol id="hourly-list" class="hourly-list" tabindex="0" aria-label="Previsão por hora"></ol>
+        </section>
+
+        <section class="forecast-block" aria-labelledby="daily-title">
+          <h2 id="daily-title">Próximos 7 dias</h2>
+          <ul id="daily-list" class="daily-list"></ul>
+        </section>
+      </section>
+
+      <footer class="credit">
+        Dados meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)
+      </footer>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>

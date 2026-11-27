@@ -1,0 +1,472 @@
+/*
+  Cores em variáveis no :root para trocar o tema em um único lugar.
+  O tema escuro só redefine estas variáveis; nenhuma regra abaixo menciona o tema.
+*/
+:root {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --accent: #0f172a;
+  --accent-text: #ffffff;
+  --error: #b91c1c;
+  --notice-bg: #fef3c7;
+  --notice-border: #f59e0b;
+  --notice-text: #1c1917;
+  --focus: #2563eb;
+  --link: #1d4ed8;
+}
+
+/* Tema escuro escolhido pelo usuário no botão (o script.js grava data-theme no <html>) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+  --accent: #e2e8f0;
+  --accent-text: #0f172a;
+  --error: #f87171;
+  --notice-bg: #422006;
+  --notice-border: #b45309;
+  --notice-text: #fde68a;
+  --focus: #60a5fa;
+  --link: #93c5fd;
+}
+
+/*
+  As mesmas cores escuras, repetidas para quem tem o sistema no modo escuro e ainda não
+  escolheu nada. Elas precisam estar no CSS (e não só no JavaScript) para a página já abrir
+  escura: o script só roda depois do primeiro desenho da tela e causaria um flash de tema claro.
+  Se o usuário escolher "claro" no botão, data-theme="light" desliga este bloco.
+*/
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --accent: #e2e8f0;
+    --accent-text: #0f172a;
+    --error: #f87171;
+    --notice-bg: #422006;
+    --notice-border: #b45309;
+    --notice-text: #fde68a;
+    --focus: #60a5fa;
+    --link: #93c5fd;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* O azul padrão dos links tem pouco contraste no fundo escuro */
+a {
+  color: var(--link);
+}
+
+/* Sem isso, quem navega pelo teclado não vê onde está o foco, principalmente no tema escuro */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Largura máxima evita linhas longas demais em desktop; a margem lateral de 16px vale no celular */
+.container {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+/* 44px é o tamanho mínimo recomendado para alvos de toque no celular */
+.theme-toggle,
+.search-form button,
+.search-form input,
+.results button,
+.favorite-toggle,
+.favorite-open,
+.favorite-remove {
+  min-height: 44px;
+}
+
+.theme-toggle {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Input e botão lado a lado; o input ocupa o espaço restante para não estourar a tela */
+.search-form {
+  display: flex;
+  gap: 8px;
+}
+
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.search-form button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-form button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.status {
+  margin: 0;
+  color: var(--muted);
+  /* A mensagem repete o texto digitado: sem isto, um texto longo sem espaços
+     não quebra a linha e cria rolagem horizontal na página */
+  overflow-wrap: anywhere;
+}
+
+.status.error {
+  color: var(--error);
+}
+
+.results ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.results button {
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* O hidden perde para um display definido em CSS (mesmo motivo do .forecast) */
+.favorites[hidden],
+.city-header[hidden] {
+  display: none;
+}
+
+.favorites h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.favorites-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A cidade ocupa o espaço restante e o botão "Remover" fica do lado, com largura do próprio texto */
+.favorite-item {
+  display: flex;
+  gap: 8px;
+}
+
+.favorite-open,
+.favorite-remove,
+.favorite-toggle {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.favorite-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.favorite-remove {
+  flex: 0 0 auto;
+}
+
+.favorites .notice {
+  margin-top: 8px;
+}
+
+.city-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* O estado "favorita" usa o mesmo destaque do botão Buscar, que já é legível nos dois temas */
+.favorite-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.favorite-toggle {
+  flex: 0 0 auto;
+}
+
+.selected-city {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* O atributo hidden perde para um display definido em CSS, então reforçamos aqui */
+.forecast[hidden] {
+  display: none;
+}
+
+.forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.current-main p {
+  margin: 0;
+}
+
+/* Aviso de dados desatualizados: cor de alerta, mas sem vermelho, que o app reserva para erros */
+.notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--notice-border);
+  border-radius: 6px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+/* Alertas reutilizam o visual de .notice; a lista só tira marcadores e espaça os itens */
+.alerts h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.alerts-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts-list:empty {
+  display: none;
+}
+
+.alerts-settings summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--link);
+}
+
+.alerts-form {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.alerts-form input,
+.alerts-form button {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.alerts-form input {
+  min-width: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.alerts-form button {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.current-temp {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.current-condition {
+  font-size: 1.25rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Duas colunas funcionam bem em 360px; o gap evita que os blocos fiquem colados */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.metric {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.metric dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.metric dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.forecast-block h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+/* A rolagem horizontal fica só dentro desta lista; a página em si nunca rola para o lado */
+.hourly-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+/* Largura fixa para os cartões ficarem iguais; textos longos (ex.: "Trovoada com granizo forte")
+   quebram em mais linhas, e os cartões vizinhos acompanham a altura porque a lista estica os itens */
+.hourly-item {
+  flex: 0 0 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.hourly-item .time {
+  color: var(--muted);
+}
+
+.hourly-item .temp {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.daily-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Três colunas: dia, condição (que ocupa o espaço restante e pode quebrar linha) e faixa de temperatura.
+   minmax(0, 1fr) deixa a coluna da condição encolher em vez de empurrar a tela para o lado. */
+.daily-item {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.daily-item .day {
+  font-weight: 600;
+}
+
+.daily-item .range {
+  white-space: nowrap;
+}
+
+.credit {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Em telas largas há espaço: coluna mais larga e os oito detalhes em uma fileira de quatro */
+@media (min-width: 640px) {
+  .container {
+    max-width: 720px;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
